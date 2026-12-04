@@ -56,5 +56,12 @@ try{
  Zip-Directory $source (Join-Path $out "translator-source-v$Version.zip")
  $sums=@(Get-ChildItem -LiteralPath $out -File | Where-Object {$_.Name -ne 'SHA256SUMS'} | Sort-Object Name | ForEach-Object {"$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)"})
  [IO.File]::WriteAllLines((Join-Path $out 'SHA256SUMS'),$sums,[Text.UTF8Encoding]::new($false))
- Write-Host "Release ready: $out"
+ $public=Join-Path $PSScriptRoot ('packages\v'+$Version)
+ New-Item -ItemType Directory -Force $public | Out-Null
+ foreach($name in @("Translator-Setup-v$Version-windows-amd64.exe","translator-server-v$Version-linux-amd64.tar.gz",'install.sh')){
+  Copy-Item -LiteralPath (Join-Path $out $name) -Destination (Join-Path $public $name)
+ }
+ $publicSums=@(Get-ChildItem -LiteralPath $public -File | Where-Object {$_.Name -ne 'SHA256SUMS'} | Sort-Object Name | ForEach-Object {"$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)"})
+ [IO.File]::WriteAllLines((Join-Path $public 'SHA256SUMS'),$publicSums,[Text.UTF8Encoding]::new($false))
+ Write-Host "Release ready: $out; public installers: $public"
 }finally{$env:GOOS=$oldOS;$env:GOARCH=$oldArch}

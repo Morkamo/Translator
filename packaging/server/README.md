@@ -4,7 +4,7 @@ Linux x86_64, systemd, Python 3, curl, tar and sha256sum are required.
 Create your Xray/3x-ui VLESS inbound on `127.0.0.1:10001` first. Translator
 provides the transport; it does not install or configure Xray.
 
-Local release installation:
+Public installers are also included in packages/v0.3.0 in the repository. Upload install.sh, SHA256SUMS and the server archive together. Local installation:
 
 ```bash
 sudo bash install.sh --archive translator-server-v0.3.0-linux-amd64.tar.gz \
@@ -56,3 +56,5 @@ An update preserves `/etc/translator/server.json` and keys and keeps the
 previous binary as `translator.previous`.
 
 Run the installer with `--verify-only` to check a package without installing.
+
+For first-time setup, migration, wrong-IP certificate recovery, re-pairing, port conflicts and rollback, see the repository root README.md. Never disable certificate verification. Changing --host on an existing installation does not renew certificates or change the saved configuration.

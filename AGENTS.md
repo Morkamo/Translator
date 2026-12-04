@@ -3,7 +3,8 @@
 - Keep user communication concise. Product text and logs are short English.
 - Read README.md and go.mod before editing. Inspect targeted files, not entire logs.
 - Never commit credentials, private client bundles, real profiles, server passwords,
-  generated payload archives, logs, build caches or release binaries.
+  generated payload archives, logs or build caches. Only public installers in
+  packages/v*/ are version controlled at the user's request; never add pairing bundles.
 - Keep transport credentials separate from the VLESS/Xray UUID.
 - Preserve a working binary before transport changes. Local tests do not establish
   performance or stability on the user's actual network.

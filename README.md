@@ -12,7 +12,7 @@ Translator — транспорт, а не самостоятельный VPN-к
 - Сервер: Linux x86_64 с systemd, например Ubuntu или Debian, и доступ root/sudo.
 - Компьютер: Windows x64. Установка для всех пользователей, без автозапуска.
 - Открытый входящий UDP-порт на сервере; по умолчанию **8444**.
-- Готовые пакеты из Releases либо собственная сборка по инструкции ниже.
+- Готовые установщики из папки [packages/v0.3.0](packages/v0.3.0) этого репозитория. Go для установки не нужен.
 
 Домен не обязателен. `SERVER_IP` в командах — IPv4-адрес вашего VPS,
 `OWNER/REPO` — ваш GitHub-репозиторий. Эти шаблоны нужно заменить.
@@ -40,8 +40,8 @@ Translator не устанавливает Xray и не создаёт его п
 
 ## 2. Установить сервер Translator
 
-Скачайте из **одного релиза** `install.sh`, `SHA256SUMS` и серверный архив.
-Поместите их в одну папку на VPS. Для версии 0.3.0:
+Откройте [packages/v0.3.0](packages/v0.3.0) и скачайте `install.sh`, `SHA256SUMS` и серверный архив (кнопка **Download raw file**). Можно также взять эти три файла из одного GitHub Release.
+Загрузите все три файла по SFTP в одну папку VPS, например `/root/translator-install`, и перейдите в неё командой `cd /root/translator-install`. Команды Linux выполняйте в SSH-терминале VPS, команды PowerShell — на Windows. Для версии 0.3.0:
 
 ```bash
 sudo apt update
@@ -72,16 +72,16 @@ sudo bash install.sh --repo OWNER/REPO --version v0.3.0 --host SERVER_IP
 ## 3. Забрать файл подключения
 
 После установки на VPS появится `/etc/translator/client-bundle.zip`.
-Скачайте его на свой компьютер по SFTP/SCP.
+Скачайте его на свой компьютер по SFTP/SCP, например через WinSCP, подключившись к VPS по SSH. Либо выполните на Windows: `scp root@SERVER_IP:/etc/translator/client-bundle.zip "$env:USERPROFILE\Downloads\client-bundle.zip"`. Замените `root` своим SSH-пользователем, если он другой.
 
 Это **приватный файл с ключами**. Не добавляйте его в Git, Releases или публичную
 загрузку. У каждого сервера свой файл подключения.
 
 ## 4. Установить Windows-клиент
 
-1. Запустите `Translator-Setup-v0.3.0-windows-amd64.exe` и подтвердите UAC.
+1. Скачайте [установщик Windows](packages/v0.3.0/Translator-Setup-v0.3.0-windows-amd64.exe) кнопкой **Download raw file**, запустите и подтвердите UAC.
 2. Откройте **Translator** из меню «Пуск».
-3. При первом запуске укажите полный путь к своему `client-bundle.zip`.
+3. При запросе `Bundle path:` вставьте полный путь к скачанному `client-bundle.zip` (например, через «Копировать как путь» в Проводнике) и нажмите Enter. ZIP распаковывать не нужно.
 4. Дождитесь состояния **Connected**.
 5. Настройте используемое приложение на локальный порт Translator.
 
@@ -142,12 +142,12 @@ sudo systemctl stop translator
 ```powershell
 go test ./...
 go vet ./...
-.\Build.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build.ps1
 ```
 
 Первой сборке нужен доступ к зависимостям Go. При заполненном кеше можно
 использовать `-Offline`; путь к SDK задаётся параметром `-Go`.
-Результат появится в `release/v0.3.0`: установщик Windows, клиентский ZIP,
+Публичные установщики и их контрольные суммы также копируются в `packages/v0.3.0`, чтобы их можно было скачать прямо из репозитория. Все результаты появятся в `release/v0.3.0`: установщик Windows, клиентский ZIP,
 серверный архив, установочный скрипт, контрольные суммы и архив исходников.
 GitHub Actions также проверяет проект и собирает пакеты как workflow artifacts.
 
@@ -165,6 +165,110 @@ GitHub Actions также проверяет проект и собирает п
 Сборки пока не имеют цифровой подписи. Автообновления нет. Сертификаты
 подключения действуют один год; автоматическое продление и отзыв отдельных
 клиентов пока не реализованы. Скорость и стабильность зависят от сети.
+
+## Если что-то пошло не так
+
+### Установка и проверка по порядку
+
+1. Проверьте IPv4 VPS в панели хостинга. `--host` принимает адрес без порта. Опечатка попадёт и в сертификат.
+2. Подготовьте сервис из шага 1, затем установите сервер из шага 2.
+3. Убедитесь, что `sudo systemctl is-active translator` выводит `active`.
+4. Скачайте приватный ZIP из шага 3 и импортируйте в Windows из шага 4.
+5. Дождитесь **Connected**, затем переключайте VPN-приложение на localhost:10080.
+6. Откройте сайт и проверьте внешний IP. `Local listener ready` означает только готовность локального порта; это ещё не соединение с VPS. Успешный ping также не проверяет UDP-порт или TLS.
+
+### На VPS уже работает старая версия
+
+Перед миграцией сохраните её конфиги и ключи. Если используется прежняя экспериментальная служба `translator-vpn`, остановите именно её:
+
+```bash
+sudo systemctl disable --now translator-vpn
+```
+
+После этого устанавливайте новую версию. Установщик сам старую службу не останавливает. Старые файлы удалять не требуется; Xray/3x-ui оставьте работающим. При ошибке `UDP port is in use` проверьте владельца командой `sudo ss -lunp 'sport = :8444'`, не завершайте незнакомые процессы наугад.
+
+### Ошиблись в IP при установке / ошибка сертификата
+
+Настройки Windows находятся в `C:\ProgramData\Translator\client.json` (ProgramData — скрытая папка). Закройте программу перед редактированием, откройте Блокнот от администратора. Поле `server` содержит `SERVER_IP:8444`.
+
+Если ошиблись **только в клиентском конфиге**, верните адрес из исходного файла подключения. Если неправильный IP был указан серверному установщику, простая замена в Windows не поможет: сертификат выдан на прежний адрес. Ошибка `certificate is valid for …, not …` указывает на это несоответствие. Не отключайте проверку TLS.
+
+Для перевыпуска на VPS выполните блок ниже. Замените `SERVER_IP` правильным IPv4. Команды рассчитаны на стандартный target `127.0.0.1:10001` и порт 8444; для своих настроек укажите свои значения. Это сменит ключи: все прежние клиенты потребуется подключить заново. Резервная копия сохраняется рядом.
+
+```bash
+(
+set -e
+sudo systemctl stop translator
+sudo mv /etc/translator "/etc/translator.backup-$(date +%Y%m%d-%H%M%S)"
+sudo translator provision --host SERVER_IP --port 8444 --target 127.0.0.1:10001 --dir /etc/translator
+sudo chown root:translator /etc/translator /etc/translator/pki /etc/translator/server.json
+sudo chmod 750 /etc/translator /etc/translator/pki
+sudo chmod 640 /etc/translator/server.json
+sudo chown -R translator:translator /etc/translator/pki/server
+sudo systemctl start translator
+sudo systemctl status translator --no-pager
+)
+```
+
+Скачайте заново `/etc/translator/client-bundle.zip` и выполните повторный импорт ниже. Повторный запуск `install.sh --host ...` при существующем конфиге **сохраняет** старые настройки, поэтому не исправляет сертификат. Аналогичный перевыпуск нужен при истечении срока сертификатов.
+
+### Повторный импорт / другой сервер / credentials already exist
+
+Закройте Translator. В PowerShell **от имени администратора** сохраните прежний конфиг и ключи:
+
+```powershell
+$stamp = Get-Date -Format yyyyMMdd-HHmmss
+$root = Join-Path $env:ProgramData 'Translator'
+foreach ($name in @('client.json', 'credentials')) {
+    $item = Join-Path $root $name
+    if (Test-Path -LiteralPath $item) {
+        Rename-Item -LiteralPath $item -NewName "$name.backup-$stamp" -ErrorAction Stop
+    }
+}
+```
+
+Запустите Translator и укажите путь к **новому** ZIP. Перенос приложения или повторная установка EXE сами по себе не заменяют сохранённые ключи. Не удаляйте папку `data`: она сохраняет карантин портов. Резервные ключи тоже конфиденциальны; не загружайте их в репозиторий.
+
+### Connecting / waiting for fresh ports / нет интернета
+
+- Сначала исправьте ошибки сертификата, IP и импорта, если они есть.
+- Проверьте службу, входящий UDP 8444 в панели хостинга и файрволе ОС. Ping проверяет только ICMP.
+- В `client.json` проверьте `interface`: это имя физического сетевого адаптера Windows, например Ethernet или Wi-Fi. Посмотреть имена можно командой PowerShell `Get-NetAdapter`.
+- `source-port quarantine` означает ожидание доступных портов. Оставьте один экземпляр клиента, не перезапускайте его по кругу и не удаляйте карантин. Если состояние сохраняется, откройте подробности клавишей D и проверьте серверный журнал.
+- Если **Connected** есть, проверьте, слушает ли backend: `sudo ss -lntp 'sport = :10001'`. Проверьте UUID клиента в Xray и профиль приложения: адрес localhost, порт 10080, VLESS TCP/RAW без TLS и без Flow. Профиль на внешний домен/CDN обходит Translator.
+
+Логи ограничены по размеру; для диагностики используйте последние строки:
+
+```bash
+sudo tail -n 50 /var/log/translator/server.log
+sudo systemctl status translator --no-pager
+```
+
+На Windows журнал: `C:\ProgramData\Translator\data\client.log`.
+
+### Обновление, откат и удаление
+
+Для обновления сервера загрузите новые пакеты из одной версии и повторите команду установки с `--archive` и `--checksums`. Конфиг и ключи сохраняются; повторный импорт при обычном обновлении не нужен. При смене порта или target редактируйте `/etc/translator/server.json` и перезапускайте службу; одного параметра установщика при уже существующем конфиге недостаточно.
+
+При неудачном обновлении бинарник можно вернуть (при совместимом конфиге):
+
+```bash
+sudo systemctl stop translator
+sudo cp -p /usr/local/lib/translator/translator.previous /usr/local/lib/translator/translator
+sudo systemctl start translator
+```
+
+Windows: закройте клиент и запустите новый установщик. Конфиги сохраняются. Для удаления используйте «Установленные приложения» Windows. На сервере `sudo systemctl disable --now translator` останавливает службу и отключает автозапуск; конфиги и ключи остаются для восстановления. Удалять Xray или менять общую политику файрвола не требуется.
+
+### Сборка: scripts disabled / go is not recognized
+
+Готовым установщикам Go не нужен. Для сборки исходников установите Go версии из `go.mod`, заново откройте PowerShell и проверьте `go version`. Если SDK не добавлен в PATH, укажите путь явно:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build.ps1 -Go 'C:\Program Files\Go\bin\go.exe'
+```
+
+ExecutionPolicy задаётся только этому процессу. Первый запуск сборки загружает зависимости; `-Offline` работает только с уже заполненным кешем. Если системе запрещены неподписанные EXE, текущие сборки подписи не имеют; установщик не меняет политики организации.
 
 ## Лицензия
 

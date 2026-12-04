@@ -30,3 +30,7 @@
 *.7z
 /server.json
 known_hosts*
+
+# Public installers explicitly maintained in this repository
+!/packages/v*/Translator-Setup-*-windows-amd64.exe
+!/packages/v*/translator-server-*-linux-amd64.tar.gz
