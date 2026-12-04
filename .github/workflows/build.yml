@@ -1,0 +1,20 @@
+name: Build
+on: [workflow_dispatch, push]
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go test ./...
+      - run: go vet ./...
+      - shell: pwsh
+        run: ./Build.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: translator-packages
+          path: release/v0.3.0/*

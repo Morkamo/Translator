@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "server": "192.0.2.10:8444",
+  "listen": "127.0.0.1:10080",
+  "interface": "Ethernet",
+  "credentials": "credentials",
+  "data_dir": "data",
+  "log_bytes": 2097152,
+  "allowed_apps": []
+}
